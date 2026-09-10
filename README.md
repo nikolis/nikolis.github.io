@@ -28,12 +28,19 @@ so deep links survive a hard refresh on GitHub Pages (SPA fallback).
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173/
-npm run build    # type-check + build + SPA 404 fallback
-npm run preview  # serve the production build
+npm run dev       # the site itself, http://localhost:5173/ (edit .c4 → embedded views hot-reload)
+npm run diagrams  # LikeC4 authoring studio, http://localhost:5173/ (full diagram browser, edit .c4 → instant reload)
+npm run build     # type-check + build + SPA 404 fallback
+npm run preview   # serve the production build
 ```
 
-Edit anything under `diagrams/` and the live view hot-reloads.
+### Editing diagrams with instant visual feedback
+
+Run `npm run diagrams` — this launches LikeC4's own live studio (`likec4 start diagrams`),
+a rich diagram explorer for all views. Edit any file under `diagrams/` and the rendered
+diagram updates immediately (hot reload), so you can author the model visually without
+touching the React app. `npm run dev` also hot-reloads, but shows the diagrams as embedded
+in the actual site.
 
 ## Project layout
 
