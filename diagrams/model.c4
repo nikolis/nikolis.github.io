@@ -1,0 +1,74 @@
+// Personal reference-architecture archive.
+// Each `system` is one archived reference architecture.
+model {
+  operator = actor 'Operator' {
+    description 'Runs and observes the systems'
+  }
+  viewer = actor 'Viewer' {
+    description 'Consumes dashboards and reports'
+  }
+
+  // ── Reference architecture 1 ─────────────────────────────────────────────
+  pipeline = system 'Real-time Data Pipeline' {
+    #realtime
+    description '
+      Streaming ingestion → broker → stream processing → OLAP → live UI.
+    '
+
+    ingest = service 'Ingestion API' {
+      description 'Receives events over WebSocket/HTTP'
+    }
+    broker = queue 'Message Broker' {
+      description 'Durable, partitioned event log'
+    }
+    processor = service 'Stream Processor' {
+      description 'Consumes, transforms and aggregates events'
+    }
+    olap = datastore 'Analytics DB' {
+      description 'Columnar store for aggregates'
+    }
+    dashboard = container 'Live Dashboard' {
+      #frontend
+      description 'Real-time charts over the analytics store'
+    }
+
+    ingest -> broker 'publishes events'
+    broker -> processor 'streams to'
+    processor -> olap 'writes aggregates'
+    dashboard -> olap 'queries'
+  }
+
+  // ── Reference architecture 2 ─────────────────────────────────────────────
+  cluster = system 'Distributed BEAM Cluster' {
+    #distributed
+    description '
+      Auto-clustered nodes with a global process registry and live UI.
+    '
+
+    discovery = component 'Node Discovery' {
+      description 'Forms the cluster (libcluster)'
+    }
+    registry = component 'Global Registry' {
+      description 'Distributes and tracks processes'
+    }
+    worker = service 'Worker Nodes' {
+      description 'Run distributed work'
+    }
+    ui = container 'Cluster Console' {
+      #frontend
+      description 'LiveView topology + control plane'
+    }
+
+    discovery -> registry 'members'
+    registry -> worker 'places processes'
+    worker -> registry 'reports state'
+    ui -> registry 'observes'
+  }
+
+  // ── Landscape relationships ──────────────────────────────────────────────
+  operator -> pipeline.ingest 'deploys / feeds'
+  operator -> cluster.ui 'operates'
+  viewer -> pipeline.dashboard 'watches'
+
+  pipeline.processor -> cluster.worker 'offloads heavy jobs'
+}

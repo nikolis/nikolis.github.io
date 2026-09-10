@@ -1,0 +1,32 @@
+// Shared vocabulary for the architecture archive.
+specification {
+  element actor {
+    style {
+      shape person
+      color secondary
+    }
+  }
+  element system {
+    style {
+      opacity 25%
+    }
+  }
+  element service
+  element container
+  element component
+  element queue {
+    style {
+      shape queue
+    }
+  }
+  element datastore {
+    style {
+      shape cylinder
+      color green
+    }
+  }
+
+  tag realtime
+  tag distributed
+  tag frontend
+}
