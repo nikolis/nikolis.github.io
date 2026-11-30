@@ -1,16 +1,17 @@
 # nikolis.github.io
 
 Personal portfolio of projects, served at the root domain and built with
-**React + Vite + [LikeC4](https://likec4.dev)**. The home page lists every
-project; each project page has an overview and interactive C4 diagrams. Deployed for free to **GitHub Pages**.
+**React + Vite + [LikeC4](https://likec4.dev)**. It is a single page: the home
+page lists every project with its overview and, where available, its
+interactive C4 design opened inline. Deployed for free to **GitHub Pages**.
 
 🔗 Live: **https://nikolis.github.io/**
 
 ## Structure
 
-- `/` — home: lists all projects.
-- `/projects/:slug` — project overview + its diagrams (opens the project's default view).
-- `/projects/:slug/:viewId` — deep link to a specific view of a project.
+- `/` — the only page: lists all projects.
+- `/#<slug>` — deep link to a project; scrolls to it and opens its C4 design.
+  Older `/projects/<slug>` and `/m3hungry` links redirect here.
 
 Routing uses `react-router-dom` (`BrowserRouter`). Because this is a user site at
 the root, `base` is `'/'`. The build copies `dist/index.html` → `dist/404.html`
@@ -52,8 +53,7 @@ diagrams/            one LikeC4 project per folder
 src/
   projects.tsx       the project registry (overview text + views)
   App.tsx            top bar + routes
-  pages/Home.tsx     lists all projects
-  pages/Project.tsx  overview + sidebar + <LikeC4View viewId=… />
+  pages/Home.tsx     the single page: projects + inline <LikeC4View viewId=… />
 vite.config.ts       base: '/' + LikeC4VitePlugin
 .github/workflows/   Pages deploy workflow
 ```
@@ -63,5 +63,6 @@ vite.config.ts       base: '/' + LikeC4VitePlugin
 1. Create `diagrams/<dir>/` with a `likec4.config.json` (`{ "name": "<project>" }`),
    a specification, a model and views (copy an existing folder as a starting point).
 2. In `src/projects.tsx`, import `LikeC4View` from `likec4:react/<project>` and add an
-   entry to `PROJECTS` (slug, overview text, tags, the views and a default view).
-   It automatically appears on the home page and at `/projects/<slug>`.
+   entry to `PROJECTS` (slug, overview text, tags, and `design` with the views and a
+   default view). It automatically appears on the home page at `/#<slug>`.
+   A project without a diagram just omits `design` and shows only its overview.

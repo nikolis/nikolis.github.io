@@ -1,12 +1,11 @@
 import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import Home from './pages/Home'
-import Project from './pages/Project'
 import './App.css'
 
-// Old /m3hungry/:viewId links (already shared) → its project page.
-function LegacyM3Hungry() {
-  const { viewId } = useParams()
-  return <Navigate to={`/projects/m3hungry/${viewId ?? ''}`} replace />
+// Links shared before the site became a single page → that project on home.
+function ToProject({ slug }: { slug?: string }) {
+  const params = useParams()
+  return <Navigate to={`/#${slug ?? params.slug}`} replace />
 }
 
 function App() {
@@ -20,11 +19,9 @@ function App() {
 
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/projects/:slug" element={<Project />} />
-        <Route path="/projects/:slug/:viewId" element={<Project />} />
-        <Route path="/m3hungry" element={<Navigate to="/projects/m3hungry" replace />} />
-        <Route path="/m3hungry/:viewId" element={<LegacyM3Hungry />} />
-        {/* Unknown paths (incl. the removed /projects and /archive) → home. */}
+        <Route path="/projects/:slug/*" element={<ToProject />} />
+        <Route path="/m3hungry/*" element={<ToProject slug="m3hungry" />} />
+        {/* Everything else (incl. the removed /projects and /archive) → home. */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 // Each project is its own LikeC4 project (diagrams/<dir>/likec4.config.json
-// "name" → likec4:react/<name>), so its model stays isolated.
+// "name" → likec4:react/<name>), so its model stays isolated. Projects without
+// a diagram simply omit `design`; the home page then shows only the overview.
 import { LikeC4View as M3HungryView } from 'likec4:react/m3hungry'
 import { LikeC4View as BeamScopeView } from 'likec4:react/beamscope'
 import { LikeC4View as FactMinerView } from 'likec4:react/factminer'
@@ -23,10 +24,13 @@ export type Project = {
   summary: string
   highlights: string[]
   tags: string[]
-  View: ComponentType<ViewProps>
-  views: ProjectView[]
-  /** View shown when the URL doesn't name one. */
-  defaultView: string
+  /** The project's C4 design, if it has one. */
+  design?: {
+    View: ComponentType<ViewProps>
+    views: ProjectView[]
+    /** View shown first when the design is opened. */
+    defaultView: string
+  }
 }
 
 // Add an entry to `views` whenever you declare a new `view` in that project.
@@ -54,9 +58,11 @@ export const PROJECTS: Project[] = [
       'Postgres with pgvector on Supabase; clustered on Fly.io; PromEx + Prometheus/Grafana + BeamScope',
     ],
     tags: ['elixir', 'phoenix-liveview', 'nutrition', 'ai-agents'],
-    View: M3HungryView,
-    views: M3HUNGRY_VIEWS,
-    defaultView: 'index',
+    design: {
+      View: M3HungryView,
+      views: M3HUNGRY_VIEWS,
+      defaultView: 'index',
+    },
   },
   {
     slug: 'm3hungry-mobile',
@@ -74,9 +80,11 @@ export const PROJECTS: Project[] = [
       'EAS Build/Submit/Updates for Android, Codemagic for iOS; English and Greek',
     ],
     tags: ['react-native', 'expo', 'typescript', 'offline-first'],
-    View: M3HungryView,
-    views: M3HUNGRY_VIEWS,
-    defaultView: 'mobile_components',
+    design: {
+      View: M3HungryView,
+      views: M3HUNGRY_VIEWS,
+      defaultView: 'mobile_components',
+    },
   },
   {
     slug: 'beamscope',
@@ -94,13 +102,15 @@ export const PROJECTS: Project[] = [
       'Prometheus /metrics and a self-refreshing HTML dashboard via a mountable Plug router',
     ],
     tags: ['elixir', 'observability', 'distributed-systems', 'otp'],
-    View: BeamScopeView,
-    views: [
-      { id: 'index', name: 'System context', tagline: 'Host app, peers, Prometheus and developers' },
-      { id: 'beamscope_containers', name: 'Containers', tagline: 'Runtime, HTTP endpoint and gossip topic' },
-      { id: 'runtime_components', name: 'Runtime', tagline: 'Providers → aggregators → ClusterState' },
-    ],
-    defaultView: 'index',
+    design: {
+      View: BeamScopeView,
+      views: [
+        { id: 'index', name: 'System context', tagline: 'Host app, peers, Prometheus and developers' },
+        { id: 'beamscope_containers', name: 'Containers', tagline: 'Runtime, HTTP endpoint and gossip topic' },
+        { id: 'runtime_components', name: 'Runtime', tagline: 'Providers → aggregators → ClusterState' },
+      ],
+      defaultView: 'index',
+    },
   },
   {
     slug: 'egrag',
@@ -118,13 +128,15 @@ export const PROJECTS: Project[] = [
       'One LLM seam with schema-constrained JSON; Ollama locally or DeepSeek hosted',
     ],
     tags: ['rag', 'biomedical', 'llm-safety', 'langgraph'],
-    View: EgragView,
-    views: [
-      { id: 'index', name: 'System context', tagline: 'Researchers, literature sources and LLM backends' },
-      { id: 'egrag_containers', name: 'Containers', tagline: 'Pipeline, CLI runners and sufficiency policy' },
-      { id: 'pipeline_components', name: 'Pipeline', tagline: 'Every stage from triage to the gate' },
-    ],
-    defaultView: 'index',
+    design: {
+      View: EgragView,
+      views: [
+        { id: 'index', name: 'System context', tagline: 'Researchers, literature sources and LLM backends' },
+        { id: 'egrag_containers', name: 'Containers', tagline: 'Pipeline, CLI runners and sufficiency policy' },
+        { id: 'pipeline_components', name: 'Pipeline', tagline: 'Every stage from triage to the gate' },
+      ],
+      defaultView: 'index',
+    },
   },
   {
     slug: 'biomed-fact-miner',
@@ -142,12 +154,14 @@ export const PROJECTS: Project[] = [
       'Shared NCBI rate limiter and on-disk response cache',
     ],
     tags: ['rag', 'biomedical', 'fact-extraction', 'llm'],
-    View: FactMinerView,
-    views: [
-      { id: 'index', name: 'System context', tagline: 'Clients, egrag, NCBI and vocabularies' },
-      { id: 'factminer_containers', name: 'Containers', tagline: 'REST API, CLI, pipeline and cache' },
-      { id: 'pipeline_components', name: 'Pipeline', tagline: 'Mining stages end to end' },
-    ],
-    defaultView: 'index',
+    design: {
+      View: FactMinerView,
+      views: [
+        { id: 'index', name: 'System context', tagline: 'Clients, egrag, NCBI and vocabularies' },
+        { id: 'factminer_containers', name: 'Containers', tagline: 'REST API, CLI, pipeline and cache' },
+        { id: 'pipeline_components', name: 'Pipeline', tagline: 'Mining stages end to end' },
+      ],
+      defaultView: 'index',
+    },
   },
 ]
