@@ -8,7 +8,7 @@ function Project() {
   const navigate = useNavigate()
 
   const project = PROJECTS.find((p) => p.slug === slug)
-  if (!project) return <Navigate to="/projects" replace />
+  if (!project) return <Navigate to="/" replace />
 
   const { View, views } = project
   const activeId = views.some((v) => v.id === viewId) ? viewId! : project.defaultView
@@ -18,7 +18,7 @@ function Project() {
     <main className="project">
       <header className="project-head">
         <p className="project-crumb">
-          <Link to="/projects">← All projects</Link>
+          <Link to="/">← All projects</Link>
         </p>
         <h1>{project.name}</h1>
         <p className="project-tagline">{project.tagline}</p>
@@ -37,8 +37,8 @@ function Project() {
         </ul>
       </header>
 
-      <div className="archive-layout">
-        <nav className="archive-list" aria-label={`${project.name} views`}>
+      <div className="views-layout">
+        <nav className="views-list" aria-label={`${project.name} views`}>
           {views.map((view) => (
             <button
               key={view.id}

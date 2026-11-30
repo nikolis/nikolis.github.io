@@ -1,17 +1,16 @@
 # nikolis.github.io
 
-Personal portfolio and living **architecture archive**, served at the root domain
-and built with **React + Vite + [LikeC4](https://likec4.dev)**. A landing page
-introduces the work and links into an interactive archive of reference
-architectures. Deployed for free to **GitHub Pages**.
+Personal portfolio of projects, served at the root domain and built with
+**React + Vite + [LikeC4](https://likec4.dev)**. The home page lists every
+project; each project page has an overview and interactive C4 diagrams. Deployed for free to **GitHub Pages**.
 
 🔗 Live: **https://nikolis.github.io/**
 
 ## Structure
 
-- `/` — landing / portfolio home page.
-- `/archive` — interactive LikeC4 diagram browser (defaults to the landscape).
-- `/archive/:viewId` — deep link to a specific architecture (`pipeline`, `cluster`, …).
+- `/` — home: lists all projects.
+- `/projects/:slug` — project overview + its diagrams (opens the project's default view).
+- `/projects/:slug/:viewId` — deep link to a specific view of a project.
 
 Routing uses `react-router-dom` (`BrowserRouter`). Because this is a user site at
 the root, `base` is `'/'`. The build copies `dist/index.html` → `dist/404.html`
@@ -21,7 +20,7 @@ so deep links survive a hard refresh on GitHub Pages (SPA fallback).
 
 - **React + Vite** (`react-ts`) with `react-router-dom`.
 - **LikeC4 Vite plugin** — imports `.c4` sources as virtual modules
-  (`likec4:react`) with **HMR**; no pre-build / codegen step.
+  (`likec4:react/<project>`) with **HMR**; no pre-build / codegen step.
 - **GitHub Actions → GitHub Pages** — every push to `main` builds and deploys.
 
 ## Develop
@@ -45,22 +44,24 @@ in the actual site.
 ## Project layout
 
 ```
-diagrams/            LikeC4 sources (the archive content)
-  specification.c4     shared element kinds / tags
-  model.c4             the reference architectures (one `system` each)
-  views.c4             named views rendered by the app
+diagrams/            one LikeC4 project per folder
+  <dir>/likec4.config.json   { "name": "<project>" } → likec4:react/<project>
+  <dir>/specification.likec4 element kinds / tags
+  <dir>/model.likec4         the model
+  <dir>/views.*              named views rendered by the app
 src/
-  archive.ts         shared list of archived architectures
+  projects.tsx       the project registry (overview text + views)
   App.tsx            top bar + routes
-  pages/Home.tsx     landing page (links into the archive)
-  pages/Archive.tsx  sidebar + <LikeC4View viewId=… />
+  pages/Home.tsx     lists all projects
+  pages/Project.tsx  overview + sidebar + <LikeC4View viewId=… />
 vite.config.ts       base: '/' + LikeC4VitePlugin
 .github/workflows/   Pages deploy workflow
 ```
 
-## Add a new reference architecture
+## Add a new project
 
-1. Add a `system` (with its containers/relationships) to `diagrams/model.c4`.
-2. Add a `view <id> of <system>` to `diagrams/views.c4`.
-3. Add an entry `{ id: '<id>', name, tagline }` to `ARCHIVE` in `src/archive.ts`.
-   It automatically appears on the home page and at `/archive/<id>`.
+1. Create `diagrams/<dir>/` with a `likec4.config.json` (`{ "name": "<project>" }`),
+   a specification, a model and views (copy an existing folder as a starting point).
+2. In `src/projects.tsx`, import `LikeC4View` from `likec4:react/<project>` and add an
+   entry to `PROJECTS` (slug, overview text, tags, the views and a default view).
+   It automatically appears on the home page and at `/projects/<slug>`.
