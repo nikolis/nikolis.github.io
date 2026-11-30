@@ -1,5 +1,6 @@
 import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import Home from './pages/Home'
+import { PROFILE } from './profile'
 import './App.css'
 
 // Links shared before the site became a single page → that project on home.
@@ -13,8 +14,15 @@ function App() {
     <div className="app">
       <header className="topbar">
         <Link to="/" className="brand">
-          Nikolis
+          {PROFILE.name}
         </Link>
+        <nav className="topnav" aria-label="Sections">
+          <a href="#projects">Projects</a>
+          <a href="#experience">Experience</a>
+          <a href={PROFILE.links.cv} target="_blank" rel="noopener">
+            CV
+          </a>
+        </nav>
       </header>
 
       <Routes>
@@ -26,8 +34,10 @@ function App() {
       </Routes>
 
       <footer className="foot">
-        <span>Built with React + Vite + LikeC4</span>
-        <a href="https://github.com/nikolis/nikolis.github.io">Source on GitHub</a>
+        <span>
+          © {new Date().getFullYear()} {PROFILE.name}
+        </span>
+        <a href="https://github.com/nikolis/nikolis.github.io">Source of this site</a>
       </footer>
     </div>
   )

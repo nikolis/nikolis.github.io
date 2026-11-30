@@ -9,9 +9,13 @@ interactive C4 design opened inline. Deployed for free to **GitHub Pages**.
 
 ## Structure
 
-- `/` — the only page: lists all projects.
+- `/` — the only page: profile, projects (each with its C4 design) and experience.
 - `/#<slug>` — deep link to a project; scrolls to it and opens its C4 design.
-  Older `/projects/<slug>` and `/m3hungry` links redirect here.
+  Older `/projects/<slug>`, `/m3hungry` and `#m3hungry-mobile` links redirect here.
+- `src/profile.ts` — name, pitch, contact links and experience.
+- `src/projects.tsx` — projects; each diagram is `lazy()`-loaded so the first
+  page load stays small.
+- `public/` — CV PDF, `og.png` link-preview image, favicon.
 
 Routing uses `react-router-dom` (`BrowserRouter`). Because this is a user site at
 the root, `base` is `'/'`. The build copies `dist/index.html` → `dist/404.html`

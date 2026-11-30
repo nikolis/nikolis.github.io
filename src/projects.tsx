@@ -1,11 +1,8 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
+
 // Each project is its own LikeC4 project (diagrams/<dir>/likec4.config.json
-// "name" → likec4:react/<name>), so its model stays isolated. Projects without
-// a diagram simply omit `design`; the home page then shows only the overview.
-import { LikeC4View as M3HungryView } from 'likec4:react/m3hungry'
-import { LikeC4View as BeamScopeView } from 'likec4:react/beamscope'
-import { LikeC4View as FactMinerView } from 'likec4:react/factminer'
-import { LikeC4View as EgragView } from 'likec4:react/egrag'
+// "name" → likec4:react/<name>), so its model stays isolated. The diagram code
+// is large, so each design is loaded only when it is opened.
 
 type ViewProps = {
   viewId: string
@@ -17,15 +14,25 @@ type ViewProps = {
 
 export type ProjectView = { id: string; name: string; tagline: string }
 
+export type ProjectLink = { label: string; href: string }
+
 export type Project = {
   slug: string
   name: string
   tagline: string
-  summary: string
+  /** The problem, in plain words. */
+  problem: string
+  role: string
+  /** Verified results only; omitted when there are none. */
+  outcomes?: string
+  /** "Chose X because Y" — the judgment behind the design. */
+  decisions: string[]
   highlights: string[]
   tags: string[]
+  links: ProjectLink[]
   /** The project's C4 design, if it has one. */
   design?: {
+    /** Lazy: the diagram code downloads only when the design is opened. */
     View: ComponentType<ViewProps>
     views: ProjectView[]
     /** View shown first when the design is opened. */
@@ -33,103 +40,69 @@ export type Project = {
   }
 }
 
-// Add an entry to `views` whenever you declare a new `view` in that project.
-const M3HUNGRY_VIEWS: ProjectView[] = [
-  { id: 'index', name: 'System context', tagline: 'Actors and the external systems around m3hungry' },
-  { id: 'mehungry_containers', name: 'Containers', tagline: 'Umbrella apps, database and the mobile client' },
-  { id: 'core_components', name: 'Backend core', tagline: 'Contexts, AI agents and Oban pipelines' },
-  { id: 'mobile_components', name: 'Mobile app', tagline: 'Screens, offline layer, API and realtime clients' },
-]
-
 export const PROJECTS: Project[] = [
   {
     slug: 'm3hungry',
-    name: 'm3hungry — platform backend',
-    tagline: 'A nutritionist-led nutrition platform on USDA food data, built as an Elixir/Phoenix umbrella',
-    summary:
-      'm3hungry connects people who need to watch their diet with professional nutritionists. ' +
-      'Nutritionists get indexable public profiles and a workspace for clients, appointments and ' +
-      'AI-drafted meal plans; everyone gets USDA-backed recipes, meal plans, shopping baskets and ' +
-      'social features — on the web through LiveView and on mobile through a JSON API.',
-    highlights: [
-      'Umbrella of a core domain app, a Phoenix/LiveView web app and a seasonality bounded context',
-      'Tool-use AI agents generate recipes and meal plans; a nightly bot drafts posts for admin review',
-      'Oban pipelines import USDA data, crawl PubMed and mine cited facts via biomed-fact-miner',
-      'Postgres with pgvector on Supabase; clustered on Fly.io; PromEx + Prometheus/Grafana + BeamScope',
+    name: 'm3hungry',
+    tagline: 'Nutrition platform connecting people with nutritionists: web, Android and AI meal planning',
+    problem:
+      'People who need to watch their diet rarely get a professional in the loop. m3hungry gives ' +
+      'nutritionists public profiles and a workspace for clients, appointments and meal plans, and ' +
+      'gives everyone USDA-backed recipes, meal plans and shopping lists on the web and on Android.',
+    role: 'Sole engineer: architecture, Elixir backend, React Native app and infrastructure',
+    outcomes: '100 weekly active users · 2,000+ daily events',
+    decisions: [
+      'An Elixir umbrella with separate bounded contexts, so the web app (LiveView) and the mobile JSON API share one domain core',
+      'USDA bulk-file parsing moved out of Elixir into a small Go tool; Elixir keeps the domain logic, Go splits the very large FoodData Central files',
+      'AI agents draft recipes, meal plans and posts, but generated posts wait for admin review before they are published',
+      'Mobile works offline: reads come from a persisted cache, and a chosen set of writes is queued and replayed oldest-first on reconnect',
     ],
-    tags: ['elixir', 'phoenix-liveview', 'nutrition', 'ai-agents'],
-    design: {
-      View: M3HungryView,
-      views: M3HUNGRY_VIEWS,
-      defaultView: 'index',
-    },
-  },
-  {
-    slug: 'm3hungry-mobile',
-    name: 'm3hungry — mobile app',
-    tagline: 'Offline-capable React Native client for the m3hungry nutrition and recipe platform',
-    summary:
-      'An Expo + TypeScript app for iOS and Android: a social recipe feed, weekly meal planning ' +
-      '(including AI plans), shopping baskets, food and diet discovery, a progress journal and a ' +
-      'nutritionist directory. Previously viewed data stays readable offline, and a curated set of ' +
-      'writes is queued and replayed on reconnect.',
     highlights: [
-      'Versioned REST API plus Phoenix Channels websockets for live feed, recipe and meal-plan updates',
-      'TanStack Query with a persisted cache and a write outbox replayed oldest-first on reconnect',
-      'On-device barcode scanning and ML Kit OCR for nutrition labels and paper shopping lists',
-      'EAS Build/Submit/Updates for Android, Codemagic for iOS; English and Greek',
+      'Oban pipelines import USDA data, crawl PubMed and mine cited facts through biomed-fact-miner',
+      'Postgres with pgvector; Phoenix Channels push live feed, recipe and meal-plan updates to the app',
+      'Barcode scanning and ML Kit OCR on device for nutrition labels and shopping lists; English and Greek',
+      'Observability with PromEx, Prometheus and Grafana, plus BeamScope',
     ],
-    tags: ['react-native', 'expo', 'typescript', 'offline-first'],
-    design: {
-      View: M3HungryView,
-      views: M3HUNGRY_VIEWS,
-      defaultView: 'mobile_components',
-    },
-  },
-  {
-    slug: 'beamscope',
-    name: 'BeamScope',
-    tagline: 'A BEAM-native observability runtime for Elixir/OTP',
-    summary:
-      'A library that runs inside every node of an Elixir cluster and keeps a live, queryable model ' +
-      'of the whole cluster — VM, schedulers, top processes, ETS tables, mailboxes, Phoenix requests, ' +
-      'LiveView and Oban jobs. Nodes gossip small versioned snapshots over Phoenix.PubSub, so there is ' +
-      'no central aggregator. It complements Prometheus/Grafana rather than replacing them.',
-    highlights: [
-      'Pluggable domain providers fed by :telemetry and :telemetry_poller',
-      'Per-provider aggregators fold events into ETS and emit snapshots on each tick',
-      'Every node holds an ETS replica of the cluster state, merged from peer snapshots',
-      'Prometheus /metrics and a self-refreshing HTML dashboard via a mountable Plug router',
+    tags: ['elixir', 'phoenix-liveview', 'react-native', 'ai-agents', 'postgres'],
+    links: [
+      { label: 'Live site', href: 'https://www.m3hungry.com' },
+      { label: 'Google Play', href: 'https://play.google.com/store/apps/details?id=com.mehungry.app' },
     ],
-    tags: ['elixir', 'observability', 'distributed-systems', 'otp'],
     design: {
-      View: BeamScopeView,
+      View: lazy(() => import('likec4:react/m3hungry').then((m) => ({ default: m.LikeC4View }))),
       views: [
-        { id: 'index', name: 'System context', tagline: 'Host app, peers, Prometheus and developers' },
-        { id: 'beamscope_containers', name: 'Containers', tagline: 'Runtime, HTTP endpoint and gossip topic' },
-        { id: 'runtime_components', name: 'Runtime', tagline: 'Providers → aggregators → ClusterState' },
+        { id: 'index', name: 'System context', tagline: 'Actors and the external systems around m3hungry' },
+        { id: 'mehungry_containers', name: 'Containers', tagline: 'Umbrella apps, database and the mobile client' },
+        { id: 'core_components', name: 'Backend core', tagline: 'Contexts, AI agents and Oban pipelines' },
+        { id: 'mobile_components', name: 'Mobile app', tagline: 'Screens, offline layer, API and realtime clients' },
       ],
       defaultView: 'index',
     },
   },
   {
     slug: 'egrag',
-    name: 'egrag — evidence-grounded biomedical RAG',
+    name: 'egrag: evidence-grounded biomedical RAG',
     tagline: 'Biomedical question answering that only answers when it has evidence',
-    summary:
-      'A question-answering pipeline over PubMed/PMC literature. An LLM drafts using only the ' +
-      'retrieved passages, every claim is checked against the structured effect extracted from its ' +
-      'cited study, and a separate deterministic gate decides whether the answer is released — ' +
-      'otherwise the system abstains with a specific, machine-readable reason.',
+    problem:
+      'LLMs answer health questions fluently, including when the literature does not support the ' +
+      'answer. egrag answers from PubMed/PMC studies only, checks every claim against its cited ' +
+      'study, and otherwise declines with a specific reason.',
+    role: 'Sole engineer: design and implementation',
+    decisions: [
+      'The component that writes the answer and the one that releases it are separate, and the release gate is deterministic code, not an LLM, so fluent prose cannot argue past a refusal',
+      'The model may only cite passages it was given; any citation outside the retrieved pool is rejected, so invented citations are impossible rather than discouraged',
+      'Claims are checked against a structured effect (direction, measure, CI, population), because text-only checks miss exactly those details',
+      'Abstention is reachable from every stage with a machine-readable reason, so the system can say why it will not answer',
+    ],
     highlights: [
       'LangGraph state machine: triage → plan → retrieve → extract → appraise → draft → verify → gate',
-      'Structured effects per study (direction, measure, CI, population) and GRADE-style appraisal',
-      'Gate rules R1–R9 run over structured records only — no LLM in the release decision',
-      'One LLM seam with schema-constrained JSON; Ollama locally or DeepSeek hosted',
+      'GRADE-style appraisal of each study and of the body of evidence',
+      'One LLM interface with schema-constrained JSON: Ollama locally or DeepSeek hosted',
     ],
-    tags: ['rag', 'biomedical', 'llm-safety', 'langgraph'],
+    tags: ['python', 'rag', 'langgraph', 'llm-safety'],
+    links: [],
     design: {
-      View: EgragView,
+      View: lazy(() => import('likec4:react/egrag').then((m) => ({ default: m.LikeC4View }))),
       views: [
         { id: 'index', name: 'System context', tagline: 'Researchers, literature sources and LLM backends' },
         { id: 'egrag_containers', name: 'Containers', tagline: 'Pipeline, CLI runners and sufficiency policy' },
@@ -139,23 +112,61 @@ export const PROJECTS: Project[] = [
     },
   },
   {
+    slug: 'beamscope',
+    name: 'BeamScope',
+    tagline: 'A BEAM-native observability runtime for Elixir/OTP',
+    problem:
+      'Grafana showed one m3hungry node at 1.65 GB but could not say which process was responsible, ' +
+      'and the node-level total pointed the investigation the wrong way. BeamScope keeps a live, ' +
+      'queryable model of the whole cluster inside every node, down to individual processes, ETS ' +
+      'tables and requests.',
+    role: 'Sole engineer: open-source library',
+    decisions: [
+      'Nodes gossip small versioned snapshots over Phoenix.PubSub instead of reporting to a central aggregator, so there is no extra service to run or lose',
+      'It complements Prometheus rather than replacing it: Prometheus keeps history and alerting, BeamScope keeps the entity-level detail Prometheus cannot store',
+      'The model is a plain local function call, so application code can use it in the hot path, for example to shed load or place work on the quietest node',
+    ],
+    highlights: [
+      'Pluggable providers fed by :telemetry; per-provider aggregators fold events into ETS',
+      'Every node holds an ETS replica of the cluster state, merged from peer snapshots',
+      'Prometheus /metrics and a self-refreshing dashboard through a mountable Plug router',
+    ],
+    tags: ['elixir', 'otp', 'observability', 'distributed-systems'],
+    links: [{ label: 'Source on GitHub', href: 'https://github.com/nikolis/BeamScope' }],
+    design: {
+      View: lazy(() => import('likec4:react/beamscope').then((m) => ({ default: m.LikeC4View }))),
+      views: [
+        { id: 'index', name: 'System context', tagline: 'Host app, peers, Prometheus and developers' },
+        { id: 'beamscope_containers', name: 'Containers', tagline: 'Runtime, HTTP endpoint and gossip topic' },
+        { id: 'runtime_components', name: 'Runtime', tagline: 'Providers → aggregators → ClusterState' },
+      ],
+      defaultView: 'index',
+    },
+  },
+  {
     slug: 'biomed-fact-miner',
     name: 'biomed-fact-miner',
     tagline: 'Recall-first biomedical fact mining, verified by the egrag evidence gate',
-    summary:
-      'Given a broad query — "all the facts about acerola" — it searches PubMed/PMC widely, extracts ' +
-      'atomic facts, keeps only those whose quote appears verbatim in the source, and runs each through ' +
-      'egrag’s verifier and deterministic gate. The output is an auditable fact sheet where every fact ' +
-      'is VERIFIED, CONTRADICTED or UNVERIFIED, with its PMID, quote, span and study design.',
+    problem:
+      'Where egrag answers one narrow question, m3hungry needs the opposite: everything the ' +
+      'literature says about a food or condition. The fact miner searches widely and returns an ' +
+      'auditable fact sheet in which every fact is VERIFIED, CONTRADICTED or UNVERIFIED, with its ' +
+      'PMID, quote and study design.',
+    role: 'Sole engineer: design and implementation',
+    decisions: [
+      'A fact is kept only if its quote appears verbatim in the source text',
+      'Each mined fact maps one-to-one onto an egrag evidence record, so egrag’s verifier and gate are reused with no changes',
+      'Full text is used only when its license allows commercial use; otherwise only the abstract',
+    ],
     highlights: [
       'Scope → entity resolution → discovery → licensing → extraction → verification → report',
-      'Commercial-license filter: full text only when the license allows, otherwise abstract only',
-      'FastAPI service with in-flight dedup, TTL cache and cooperative cancel; used by m3hungry',
+      'FastAPI service with in-flight deduplication, TTL cache and cooperative cancellation; used by m3hungry',
       'Shared NCBI rate limiter and on-disk response cache',
     ],
-    tags: ['rag', 'biomedical', 'fact-extraction', 'llm'],
+    tags: ['python', 'fastapi', 'rag', 'fact-extraction'],
+    links: [],
     design: {
-      View: FactMinerView,
+      View: lazy(() => import('likec4:react/factminer').then((m) => ({ default: m.LikeC4View }))),
       views: [
         { id: 'index', name: 'System context', tagline: 'Clients, egrag, NCBI and vocabularies' },
         { id: 'factminer_containers', name: 'Containers', tagline: 'REST API, CLI, pipeline and cache' },
@@ -165,3 +176,8 @@ export const PROJECTS: Project[] = [
     },
   },
 ]
+
+/** Old project anchors that now live inside another project. */
+export const SLUG_ALIASES: Record<string, string> = {
+  'm3hungry-mobile': 'm3hungry',
+}
