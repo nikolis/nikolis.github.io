@@ -61,7 +61,7 @@ export const PROJECTS: Project[] = [
       'Oban pipelines import USDA data, crawl PubMed and mine cited facts through biomed-fact-miner',
       'Postgres with pgvector; Phoenix Channels push live feed, recipe and meal-plan updates to the app',
       'Barcode scanning and ML Kit OCR on device for nutrition labels and shopping lists; English and Greek',
-      'Observability with PromEx, Prometheus and Grafana, plus BeamScope',
+      'Clustered on Fly.io with Supabase Postgres, migrated from AWS (ECS, RDS); observability with PromEx, Prometheus, Grafana and BeamScope',
     ],
     tags: ['elixir', 'phoenix-liveview', 'react-native', 'ai-agents', 'postgres'],
     links: [
