@@ -1,0 +1,105 @@
+// egrag — evidence-grounded biomedical RAG that only answers when it has evidence.
+model {
+
+  researcher = actor 'Clinician / researcher' {
+    description 'Asks biomedical questions and needs auditable answers'
+  }
+
+  factminer = system 'biomed-fact-miner' {
+    description 'Sibling project that reuses egrag as its verification engine'
+  }
+
+  pubmed = datastore 'PubMed E-utilities' {
+    description 'NCBI esearch / efetch — abstracts'
+  }
+  pmc = datastore 'PMC Open Access' {
+    description 'Full-text articles'
+  }
+  ollama = system 'Ollama' {
+    description 'Default local LLM, schema-constrained JSON output'
+  }
+  deepseek = system 'DeepSeek API' {
+    description 'Optional hosted LLM (OpenAI-compatible)'
+  }
+
+  egrag = system 'egrag' {
+    description 'Retrieve → extract effects → draft → verify each claim → deterministic gate; abstains with a machine-readable reason'
+
+    cli = container 'CLI runners' {
+      description 'Demo, skeleton and offline end-to-end scripts'
+      technology 'Python'
+    }
+
+    policy = datastore 'Sufficiency policy' {
+      description 'Evidence bar per claim type'
+      technology 'YAML'
+    }
+
+    pipeline = container 'egrag pipeline' {
+      description 'Typed state machine over the evidence'
+      technology 'Python, LangGraph'
+
+      triage = component 'Triage' {
+        description 'Claim type + PICO frame; abstains if out of scope'
+        technology 'LLM'
+      }
+      planner = component 'Query planner' {
+        description 'MeSH boolean, natural-language and disconfirming queries'
+      }
+      retriever = component 'Retriever' {
+        description 'PubMed fetch, BM25 ranking, PMC full text'
+        technology 'BM25'
+      }
+      extractor = component 'Effect extractor' {
+        description 'Structured effect per study: direction, measure, CI, population'
+        technology 'LLM, JSON'
+      }
+      appraiser = component 'Quality appraiser' {
+        description 'GRADE-style per-study and body-of-evidence rating'
+        technology 'deterministic'
+      }
+      drafter = component 'Closed-book drafter' {
+        description 'Writes the answer citing only gate-admissible passages'
+        technology 'LLM'
+      }
+      verifier = component 'Claim verifier' {
+        description 'Decomposes the draft; NLI + direction match per claim'
+        technology 'LLM judge'
+      }
+      gate = component 'Gate' {
+        description 'Rules R1–R9 over structured records only — no LLM'
+        technology 'deterministic'
+      }
+      renderer = component 'Renderer' {
+        description 'Answer with evidence, limitations and certainty — or an abstention'
+      }
+      llm = component 'LLM seam' {
+        description 'Single complete_json interface for every model-backed stage'
+      }
+
+      triage -> planner 'passes state'
+      planner -> retriever 'passes state'
+      retriever -> extractor 'passes state'
+      extractor -> appraiser 'passes state'
+      appraiser -> drafter 'passes state'
+      drafter -> verifier 'passes state'
+      verifier -> gate 'passes state'
+      gate -> renderer 'release / abstain'
+
+      triage -> llm 'structured JSON'
+      extractor -> llm 'structured JSON'
+      drafter -> llm 'structured JSON'
+      verifier -> llm 'structured JSON'
+    }
+
+    cli -> pipeline 'invokes'
+    pipeline.gate -> policy 'reads thresholds'
+  }
+
+  researcher -> egrag.cli 'asks question'
+  egrag.pipeline.retriever -> pubmed 'searches / fetches abstracts'
+  egrag.pipeline.retriever -> pmc 'fetches full text'
+  egrag.pipeline.llm -> ollama 'completes prompts'
+  egrag.pipeline.llm -> deepseek 'completes prompts'
+  factminer -> egrag.pipeline 'imports retrieval, verify, gate'
+}

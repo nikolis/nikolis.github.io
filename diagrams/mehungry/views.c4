@@ -1,20 +1,21 @@
 views {
   view index {
-    title 'Architecture Design for m3hungry'
+    title 'm3hungry — system context'
     include *
-    style * {
-      opacity 20%
-    }
   }
 
   view mehungry_containers of mehungry {
-    title 'M3hungry — containers'
+    title 'm3hungry — containers'
     include *
   }
 
-  view phoenix_components of mehungry.phoenix {
-    title 'Phoenix app — components'
+  view core_components of mehungry.core {
+    title 'Backend core — components'
     include *
   }
 
+  view mobile_components of mehungry.mobile {
+    title 'Mobile app — components'
+    include *
+  }
 }

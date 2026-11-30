@@ -1,0 +1,76 @@
+// BeamScope — BEAM-native observability runtime for Elixir/OTP.
+model {
+
+  developer = actor 'Developer / SRE' {
+    description 'Inspects the cluster via the dashboard or the public API'
+  }
+
+  host = system 'Host Elixir/Phoenix app' {
+    description 'Embeds BeamScope; provides Phoenix.PubSub and clustering. Phoenix, LiveView and Oban emit :telemetry'
+  }
+
+  peers = system 'Peer BEAM nodes' {
+    description 'Other nodes of the cluster, each running BeamScope'
+  }
+
+  prometheus = system 'Prometheus' {
+    description 'Scrapes /metrics'
+  }
+
+  beamscope = system 'BeamScope' {
+    description 'Library embedded in every node: a live, queryable model of the whole cluster — no central aggregator'
+
+    runtime = container 'BeamScope runtime' {
+      description 'OTP application inside each node'
+      technology 'Elixir/OTP, ETS, :telemetry'
+
+      providers = component 'Domain providers' {
+        description 'Plugin behaviour: VM, Scheduler, Processes, ETS, Mailbox, Phoenix, LiveView, Oban'
+        technology ':telemetry_poller, telemetry handlers'
+      }
+      aggregator = component 'Aggregators' {
+        description 'One per provider; folds events into ETS/counters and emits a snapshot on each tick'
+      }
+      state = component 'ClusterState' {
+        description 'Per-node ETS replica: node → ClusterNode, merged from peers'
+        technology 'ETS'
+      }
+      gossip = component 'SnapshotGossip' {
+        description 'Default Synchronization strategy — publishes own snapshot, merges peers’'
+      }
+      api = component 'Public API' {
+        description 'BeamScope.cluster / nodes / vm / processes / ets'
+      }
+      exporters = component 'Exporters' {
+        description 'Stateless Prometheus text + self-refreshing HTML dashboard'
+      }
+
+      providers -> aggregator 'feed events'
+      aggregator -> state 'writes snapshot'
+      gossip -> state 'reads own / merges peer snapshots'
+      api -> state 'reads'
+      exporters -> state 'reads'
+    }
+
+    http = container 'HTTP endpoint' {
+      description 'Exporter.Router — standalone, or mounted in the host router'
+      technology 'Plug, Bandit'
+    }
+
+    pubsub = queue 'Snapshot topic' {
+      description 'beam_scope:snapshots — small versioned snapshots, never raw telemetry'
+      technology 'Phoenix.PubSub'
+    }
+
+    http -> runtime.exporters 'serves'
+    runtime.gossip -> pubsub 'publishes / subscribes'
+  }
+
+  host -> beamscope 'embeds, provides PubSub'
+  host -> beamscope.runtime.providers 'emits :telemetry'
+  host -> beamscope.runtime.api 'queries (load-shedding, placement)'
+  beamscope.pubsub -> peers 'gossips snapshots'
+  prometheus -> beamscope.http 'scrapes /metrics'
+  developer -> beamscope.http 'views dashboard'
+  developer -> beamscope.runtime.api 'queries'
+}

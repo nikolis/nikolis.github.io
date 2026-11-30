@@ -1,0 +1,16 @@
+views {
+  view index {
+    title 'biomed-fact-miner — system context'
+    include *
+  }
+
+  view factminer_containers of factminer {
+    title 'biomed-fact-miner — containers'
+    include *
+  }
+
+  view pipeline_components of factminer.pipeline {
+    title 'factmine pipeline — stages'
+    include *
+  }
+}

@@ -1,0 +1,16 @@
+views {
+  view index {
+    title 'egrag — system context'
+    include *
+  }
+
+  view egrag_containers of egrag {
+    title 'egrag — containers'
+    include *
+  }
+
+  view pipeline_components of egrag.pipeline {
+    title 'egrag pipeline — stages'
+    include *
+  }
+}

@@ -1,63 +1,175 @@
-// Personal reference-architecture archive.
-// Each `system` is one archived reference architecture.
+// m3hungry — nutritionist-led nutrition platform.
+// Backend: mehungry_umbrella (Elixir/Phoenix umbrella). Mobile: mehungry_android (Expo / React Native).
 model {
 
-  operator = actor 'Operator' {
-    description 'Runs and observes the systems'
+  operator = actor 'Operator / admin' {
+    description 'Professional tools, Oban Web, LiveDashboard; reviews AI-generated content'
   }
 
   nutritionist_user = actor 'Nutritionist' {
-    description 'Uses the system through specialized User Interface'
+    description 'Public profile, client workspace, appointments, AI-drafted meal plans'
   }
 
   user = actor 'User' {
-    description 'Uses the system through a nutrition specialist or not'
+    description 'Watches their diet — recipes, meal plans, baskets, journal; with or without a nutritionist'
   }
 
+  // -- Core system --------------------------------------------------------------
+  mehungry = system 'm3hungry platform' {
+    description 'USDA-backed recipes, meal planning and nutritionist workspace — web (LiveView) and mobile'
 
-  // -- Core Systems 
-  mehungry = system 'M3hungry Elixir app' {
-    postgres = datastore 'Central CORE DB'
-    s3 = datastore 'AWS S3'
-    phoenix = container 'elixir/phoenix app' {
-      science = component 'Oban jobs Science Pipeline'
-      context = component 'Ecto Context'
+    web = container 'mehungry_web' {
+      description 'LiveView UI, /api/v1 JSON API + Phoenix Channels for mobile, Stripe webhooks, /metrics'
+      technology 'Phoenix 1.7, LiveView, Tailwind'
     }
-    python = container 'python/glycemic index derivator'
 
-    s3 -> phoenix 'Integrates'
-    phoenix -> postgres 'Connects'
-    phoenix -> python 'Integrates'
-    python -> postgres 'Connects'
+    core = container 'mehungry (core)' {
+      description 'Domain layer of the umbrella'
+      technology 'Elixir, Ecto, Oban'
+
+      contexts = component 'Domain contexts' {
+        description 'Accounts, Food, Professionals, Plans, Inventory, Posts, Subscriptions, Notifications'
+        technology 'Ecto'
+      }
+      science = component 'Science contexts' {
+        description 'FactMining, Literature, Health — PubMed-cited research search'
+      }
+      ai = component 'AI agents' {
+        description 'Tool-use loop: recipe, meal-plan and nutritionist meal-plan agents; nightly recipe bot'
+      }
+      jobs = component 'Oban pipelines' {
+        description 'USDA seed import, fact mining, PubMed crawl, push and email jobs (~10 queues)'
+        technology 'Oban'
+      }
+      fooddata = component 'FoodData' {
+        description 'USDA and Open Food Facts integration'
+      }
+
+      ai -> contexts 'writes recipes / plans'
+      jobs -> science 'runs'
+      jobs -> fooddata 'runs imports'
+      science -> contexts 'enriches'
+      fooddata -> contexts 'feeds ingredients / nutrients'
+    }
+
+    seasonality = container 'mehungry_seasonality' {
+      description 'Self-contained seasonality bounded context with its own worker'
+      technology 'Elixir, Oban'
+    }
+
+    postgres = datastore 'PostgreSQL' {
+      description 'Core DB + Oban queues; pgvector'
+      technology 'Supabase Postgres'
+    }
+
+    mobile = container 'Mobile app' {
+      description 'iOS / Android client (mehungry_android), offline-capable'
+      technology 'Expo, React Native, TypeScript'
+
+      screens = component 'Screens' {
+        description 'Feed, recipe, discover, plan (incl. AI), basket, journal, nutritionists, profile'
+        technology 'React Navigation'
+      }
+      query = component 'Server-state layer' {
+        description 'One hook per resource, optimistic updates'
+        technology 'TanStack Query'
+      }
+      offline = component 'Offline subsystem' {
+        description 'Persisted cache + write outbox replayed on reconnect'
+        technology 'NetInfo, AsyncStorage'
+      }
+      apiclient = component 'API client' {
+        description 'REST /api/v1 with bearer token'
+        technology 'fetch'
+      }
+      realtime = component 'Realtime client' {
+        description 'feed, recipe, user and meal-plan channels'
+        technology 'phoenix.js'
+      }
+      scan = component 'Scanning & OCR' {
+        description 'Barcodes, nutrition labels, paper shopping lists — on device'
+        technology 'expo-camera, ML Kit'
+      }
+      localstate = component 'Local state & auth' {
+        description 'Auth, push, connectivity stores; token in the OS keychain'
+        technology 'Zustand, SecureStore'
+      }
+
+      screens -> query 'reads / mutates'
+      screens -> scan 'uses'
+      query -> apiclient 'calls'
+      query -> offline 'persists / queues writes'
+      screens -> realtime 'subscribes'
+      apiclient -> localstate 'reads token'
+    }
+
+    web -> core 'calls contexts'
+    core -> postgres 'reads / writes (Ecto)'
+    seasonality -> postgres 'reads / writes'
+    mobile.apiclient -> web 'REST /api/v1'
+    mobile.realtime -> web 'Phoenix Channels (WSS)'
   }
 
-  payment = system 'Payment Provider'
-
-  // -- Data Stores   
-  usda = datastore 'USDA json files'
+  // -- External systems ---------------------------------------------------------
+  payment = system 'Stripe' {
+    description 'Subscriptions checkout and webhooks'
+  }
+  anthropic = system 'Anthropic API' {
+    description 'LLM behind every AI agent'
+  }
+  factminer = system 'biomed-fact-miner' {
+    description 'Separate Python service returning PubMed-cited facts'
+  }
   pubmed = datastore 'PubMed'
+  usda = datastore 'USDA FoodData Central' {
+    description 'API + JSON seed files (seed files staged in AWS S3)'
+  }
+  off = datastore 'Open Food Facts' {
+    description 'Product database for barcode lookups'
+  }
+  eudata = datastore 'EU agri-food / Eurostat' {
+    description 'Seasonality data'
+  }
+  storage = system 'Supabase Storage' {
+    description 'Images and media'
+  }
+  messaging = system 'Mailgun & Expo Push' {
+    description 'Email and push notifications'
+  }
+  social = system 'Social networks' {
+    description 'Instagram, Facebook, Pinterest publishing'
+  }
+  observability = system 'Prometheus & Grafana' {
+    description 'Self-hosted metrics and dashboards (PromEx, BeamScope)'
+  }
+  hosting = system 'Fly.io' {
+    description 'Two clustered machines, rolling deploys'
+  }
 
+  //------------------------------------------------------------ Relationships -----------------------------------
+  user -> mehungry.web 'Uses (browser)'
+  user -> mehungry.mobile 'Uses (iOS / Android)'
+  nutritionist_user -> mehungry.web 'Manages clients'
+  operator -> mehungry.web 'Operates / reviews'
+  mehungry -> operator 'Alerts / notifications'
 
-  mehungry -> usda
+  mehungry.core.contexts -> payment 'Creates checkouts'
+  payment -> mehungry.web 'Webhooks'
+  user -> payment 'Subscribes (web checkout)'
+  nutritionist_user -> payment 'Subscribes (web checkout)'
 
-
-
-
-  //------------------------------------------------------------End User Relationships -------------------------------
-  operator -> mehungry 'Operates'
-  mehungry -> operator 'Alerts/Notifications'
-
-  nutritionist_user -> mehungry 'Uses/Manages Clients'
-  user -> mehungry 'Uses'
-
-  mehungry -> payment 'Integrates'
-  payment -> mehungry 'Notifies/Web Hooks'
-
-  user -> payment 'Redirect by, M3hungry'
-  nutritionist_user -> payment 'Redirect by, M3hungry'
-
-  mehungry -> pubmed
-
-
-
+  mehungry.core.ai -> anthropic 'Generates recipes / meal plans'
+  mehungry.core.ai -> social 'Publishes approved posts'
+  mehungry.core.science -> factminer 'Mines facts (POST /mine)'
+  mehungry.core.science -> pubmed 'Crawls literature'
+  factminer -> pubmed 'Cites'
+  mehungry.core.fooddata -> usda 'Imports foods'
+  mehungry.core.fooddata -> off 'Looks up products'
+  mehungry.mobile.scan -> off 'Looks up barcodes'
+  mehungry.seasonality -> eudata 'Fetches seasonality'
+  mehungry.core.contexts -> storage 'Stores media'
+  mehungry.mobile.apiclient -> storage 'Uploads (presigned PUT)'
+  mehungry.core.jobs -> messaging 'Sends email / push'
+  observability -> mehungry.web 'Scrapes /metrics'
+  hosting -> mehungry.web 'Hosts'
 }

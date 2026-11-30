@@ -1,0 +1,17 @@
+views {
+  view index {
+    title 'BeamScope — system context'
+    include *
+  }
+
+  view beamscope_containers of beamscope {
+    title 'BeamScope — containers'
+    include *
+  }
+
+  view runtime_components of beamscope.runtime {
+    title 'BeamScope runtime — components'
+    include *
+    autoLayout LeftRight
+  }
+}

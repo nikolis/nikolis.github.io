@@ -1,0 +1,102 @@
+// biomed-fact-miner — recall-first biomedical fact mining, verified by the egrag evidence gate.
+model {
+
+  client = actor 'API / CLI user' {
+    description 'Developer or client product that needs traceable biomedical facts'
+  }
+
+  egrag = system 'egrag' {
+    description 'Evidence-grounded RAG library, imported unchanged: PubMed client, BM25, LLM factory, verify_claims, evaluate_gate'
+  }
+  ncbi = datastore 'PubMed / PMC' {
+    description 'NCBI E-utilities: search, abstracts, PMC full text'
+  }
+  oa = system 'PMC OA Web Service' {
+    description 'Per-article license lookup'
+  }
+  vocab = datastore 'NCBI Taxonomy & MeSH' {
+    description 'Entity resolution'
+  }
+  fdc = system 'USDA FoodData Central' {
+    description 'Optional food → organism resolution'
+  }
+  llm = system 'LLM provider' {
+    description 'Ollama (default) or DeepSeek, via egrag'
+  }
+
+  factminer = system 'biomed-fact-miner' {
+    description 'Broad query → atomic facts with verbatim quotes, each labelled VERIFIED / CONTRADICTED / UNVERIFIED'
+
+    api = container 'REST API' {
+      description 'POST/GET /mine, /health, /capacity; thread pool, in-flight dedup, TTL result cache'
+      technology 'FastAPI, uvicorn'
+    }
+    cli = container 'CLI runners' {
+      description 'Single, batch and offline deterministic mines'
+      technology 'Python'
+    }
+    cache = datastore 'NCBI response cache' {
+      description 'On-disk cache with TTL'
+      technology 'filesystem'
+    }
+
+    pipeline = container 'factmine pipeline' {
+      description 'mine() orchestrator'
+      technology 'Python'
+
+      scope = component 'Scope' {
+        description 'Entity vs relationship query; expands into search facets'
+        technology 'LLM'
+      }
+      entity = component 'Entity resolver' {
+        description 'FDC, Taxonomy and MeSH lookups'
+      }
+      discovery = component 'Discovery' {
+        description 'One search per facet + a disconfirming query; dedup PMIDs, BM25 rank'
+      }
+      licensing = component 'Licensing filter' {
+        description 'Full text only with a commercial-OK license, otherwise abstract only'
+      }
+      extract = component 'Extractor' {
+        description 'Many facts per passage; drops any whose quote is not verbatim'
+        technology 'LLM'
+      }
+      verify = component 'Verifier' {
+        description 'egrag verify + gate per fact → label'
+      }
+      salience = component 'Salience' {
+        description 'Deterministic lay-reader salience score'
+      }
+      report = component 'Report' {
+        description 'Auditable fact sheet: PMID, quote, span, study design'
+      }
+      ncbiclient = component 'NCBI client' {
+        description 'Caching PubMed client with one shared rate limiter'
+      }
+
+      scope -> entity 'scoped query'
+      entity -> discovery 'resolved entity'
+      discovery -> licensing 'candidate passages'
+      licensing -> extract 'allowed passages'
+      extract -> verify 'grounded facts'
+      verify -> salience 'labelled facts'
+      salience -> report 'scored facts'
+      discovery -> ncbiclient 'searches / fetches'
+    }
+
+    api -> pipeline 'runs mine()'
+    cli -> pipeline 'runs mine()'
+    pipeline.ncbiclient -> cache 'reads / writes'
+  }
+
+  client -> factminer.api 'submits query'
+  client -> factminer.cli 'runs mines'
+  factminer.pipeline.scope -> llm 'expands facets'
+  factminer.pipeline.extract -> llm 'extracts facts'
+  factminer.pipeline.entity -> fdc 'resolves food'
+  factminer.pipeline.entity -> vocab 'resolves entity'
+  factminer.pipeline.ncbiclient -> ncbi 'E-utilities'
+  factminer.pipeline.licensing -> oa 'resolves license'
+  factminer.pipeline.verify -> egrag 'verify_claims, evaluate_gate'
+  egrag -> llm 'NLI / verification'
+}

@@ -21,6 +21,7 @@ function Home() {
           pan, zoom and drill into.
         </p>
         <p className="masthead-links">
+          <Link to="/projects">Projects →</Link>{' · '}
           <Link to="/archive">Browse the full archive →</Link>
         </p>
       </header>
