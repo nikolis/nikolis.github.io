@@ -16,5 +16,6 @@ views {
   view cluster of cluster {
     title 'Distributed BEAM Cluster'
     include *
-  }
+  	autoLayout TopBottom
+	}
 }

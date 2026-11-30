@@ -1,0 +1,63 @@
+// Personal reference-architecture archive.
+// Each `system` is one archived reference architecture.
+model {
+
+  operator = actor 'Operator' {
+    description 'Runs and observes the systems'
+  }
+
+  nutritionist_user = actor 'Nutritionist' {
+    description 'Uses the system through specialized User Interface'
+  }
+
+  user = actor 'User' {
+    description 'Uses the system through a nutrition specialist or not'
+  }
+
+
+  // -- Core Systems 
+  mehungry = system 'M3hungry Elixir app' {
+    postgres = datastore 'Central CORE DB'
+    s3 = datastore 'AWS S3'
+    phoenix = container 'elixir/phoenix app' {
+      science = component 'Oban jobs Science Pipeline'
+      context = component 'Ecto Context'
+    }
+    python = container 'python/glycemic index derivator'
+
+    s3 -> phoenix 'Integrates'
+    phoenix -> postgres 'Connects'
+    phoenix -> python 'Integrates'
+    python -> postgres 'Connects'
+  }
+
+  payment = system 'Payment Provider'
+
+  // -- Data Stores   
+  usda = datastore 'USDA json files'
+  pubmed = datastore 'PubMed'
+
+
+  mehungry -> usda
+
+
+
+
+  //------------------------------------------------------------End User Relationships -------------------------------
+  operator -> mehungry 'Operates'
+  mehungry -> operator 'Alerts/Notifications'
+
+  nutritionist_user -> mehungry 'Uses/Manages Clients'
+  user -> mehungry 'Uses'
+
+  mehungry -> payment 'Integrates'
+  payment -> mehungry 'Notifies/Web Hooks'
+
+  user -> payment 'Redirect by, M3hungry'
+  nutritionist_user -> payment 'Redirect by, M3hungry'
+
+  mehungry -> pubmed
+
+
+
+}

@@ -1,0 +1,20 @@
+views {
+  view index {
+    title 'Architecture Design for m3hungry'
+    include *
+    style * {
+      opacity 20%
+    }
+  }
+
+  view mehungry_containers of mehungry {
+    title 'M3hungry — containers'
+    include *
+  }
+
+  view phoenix_components of mehungry.phoenix {
+    title 'Phoenix app — components'
+    include *
+  }
+
+}
