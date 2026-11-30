@@ -127,8 +127,13 @@ function ProjectEntry({
 }) {
   return (
     <article id={p.slug} className="post">
-      <h3 className="post-title">{p.name}</h3>
-      <p className="post-tagline">{p.tagline}</p>
+      <div className="post-head">
+        <img className="post-icon" src={p.icon} alt="" width={56} height={56} />
+        <div>
+          <h3 className="post-title">{p.name}</h3>
+          <p className="post-tagline">{p.tagline}</p>
+        </div>
+      </div>
       <p className="post-role">{p.role}</p>
       {p.outcomes && <p className="post-outcomes">{p.outcomes}</p>}
       <p className="post-summary">{p.problem}</p>

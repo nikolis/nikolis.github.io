@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><title>egrag</title>
+<rect width="1024" height="1024" rx="180" fill="#E9F3EC"/>
+<path d="M512 196 L782 300 V520 C782 690 664 790 512 842 C360 790 242 690 242 520 V300 Z" fill="#2F7D57"/>
+<path d="M392 518 L478 604 L640 432" fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

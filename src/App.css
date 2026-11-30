@@ -355,3 +355,27 @@
   color: var(--muted);
   font-size: 15px;
 }
+
+/* ── Project icon + title ──────────────────────────────── */
+.post-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.post-head .post-tagline {
+  margin: 0;
+}
+.post-icon {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+@media (max-width: 640px) {
+  .post-icon {
+    width: 44px;
+    height: 44px;
+  }
+}

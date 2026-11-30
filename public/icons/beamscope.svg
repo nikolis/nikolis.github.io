@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><title>BeamScope</title>
+<rect width="1024" height="1024" rx="180" fill="#1E2A4A"/>
+<circle cx="512" cy="512" r="330" fill="none" stroke="#7FB2FF" stroke-width="40" stroke-dasharray="70 46" stroke-linecap="round"/>
+<g stroke="#7FB2FF" stroke-width="34" stroke-linecap="round"><line x1="512" y1="330" x2="352" y2="610"/><line x1="512" y1="330" x2="672" y2="610"/><line x1="352" y1="610" x2="672" y2="610"/></g>
+<g fill="#F2F5FF"><circle cx="512" cy="330" r="74"/><circle cx="352" cy="610" r="74"/><circle cx="672" cy="610" r="74"/></g>
+</svg>

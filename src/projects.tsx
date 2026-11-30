@@ -19,6 +19,8 @@ export type ProjectLink = { label: string; href: string }
 export type Project = {
   slug: string
   name: string
+  /** Square icon under public/icons. */
+  icon: string
   tagline: string
   /** The problem, in plain words. */
   problem: string
@@ -43,6 +45,7 @@ export type Project = {
 export const PROJECTS: Project[] = [
   {
     slug: 'm3hungry',
+    icon: '/icons/m3hungry.svg',
     name: 'm3hungry',
     tagline: 'Nutrition platform connecting people with nutritionists: web, Android and AI meal planning',
     problem:
@@ -81,6 +84,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'egrag',
+    icon: '/icons/egrag.svg',
     name: 'egrag: evidence-grounded biomedical RAG',
     tagline: 'Biomedical question answering that only answers when it has evidence',
     problem:
@@ -113,6 +117,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'beamscope',
+    icon: '/icons/beamscope.svg',
     name: 'BeamScope',
     tagline: 'A BEAM-native observability runtime for Elixir/OTP',
     problem:
@@ -145,6 +150,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'biomed-fact-miner',
+    icon: '/icons/factminer.svg',
     name: 'biomed-fact-miner',
     tagline: 'Recall-first biomedical fact mining, verified by the egrag evidence gate',
     problem:
